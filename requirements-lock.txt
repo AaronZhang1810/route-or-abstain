@@ -1,0 +1,2 @@
+# Exact core environment used for the checked reference implementation.
+numpy==2.2.6

@@ -1,0 +1,2 @@
+# Convenience entry point for the reproducible core environment.
+-r requirements-lock.txt

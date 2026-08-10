@@ -1,0 +1,52 @@
+# Python environments, bytecode, and quality-tool caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local editor and operating-system state
+.DS_Store
+.idea/
+.vscode/
+.RData
+.Rhistory
+.Rproj.user/
+
+# BFCL source rows are acquired locally from a pinned upstream revision and
+# remain under the upstream Apache-2.0 license. Do not commit local copies.
+data/
+*.jsonl.download
+*.download
+
+# Generated experiments may include row-level prompts, policy outputs, or
+# serialized learned weights. Aggregate reviewed reports belong in REPORT.md
+# and docs/; everything below stays local.
+artifacts/
+outputs/
+results/
+checkpoints/
+models/
+
+# Archives and serialized model/data formats are never public-source inputs.
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.gz
+*.7z
+*.npy
+*.npz
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.parquet
+*.feather
+*.pkl
+*.pickle
