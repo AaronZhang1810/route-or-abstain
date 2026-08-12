@@ -36,6 +36,7 @@ PUBLIC_ROOT_FILES = {
     "download_data.py",
     "public_release.py",
     "pyproject.toml",
+    "requirements-audit-lock.txt",
     "requirements-dev-lock.txt",
     "requirements-lock.txt",
     "requirements.txt",

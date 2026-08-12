@@ -5,7 +5,7 @@
 - **Visibility:** Public
 - **Topics:** `tool-use`, `function-calling`, `tool-routing`, `conditional-logit`, `supervised-learning`, `preference-learning`, `bfcl`, `statistics`, `offline-evaluation`, `numpy`, `python`
 
-Enable GitHub Pages with **GitHub Actions** as the source. The Pages workflow publishes only the reviewed `docs/` directory. Raw benchmark rows, row-level predictions, and serialized policies are excluded from both Git and the Pages deployment artifact.
+When the repository is ready for a public report, enable GitHub Pages with **GitHub Actions** as the source and create the repository variable `ENABLE_GITHUB_PAGES=true`. Until then, the Pages workflow is intentionally skipped so a private-first push remains green. The workflow publishes only the reviewed `docs/` directory. Raw benchmark rows, row-level predictions, and serialized policies are excluded from both Git and the Pages deployment artifact.
 
 Recommended repository settings:
 
