@@ -6,9 +6,7 @@ The project uses three single-turn BFCL V4 categories:
 * ``multiple`` supplies positive examples with genuine 2--4 function menus;
 * ``irrelevance`` supplies examples where none of the offered functions applies.
 
-Raw benchmark rows are acquired on demand and never vendored in this repository.
-The parser intentionally supports only the pinned, audited single-turn shapes so a
-future upstream schema change fails loudly rather than silently changing results.
+Raw benchmark rows are acquired on demand and never vendored in this repository. The parser intentionally supports only the pinned, audited single-turn shapes so a future upstream schema change fails loudly rather than silently changing results.
 """
 
 from __future__ import annotations
@@ -200,9 +198,7 @@ def normalize_text(text: str) -> str:
 def function_family(name: str) -> str:
     """Create a conservative semantic-family key from a function name.
 
-    Generic API verbs are removed and the first three remaining tokens are
-    sorted. This groups obvious aliases such as ``calculate_triangle_area`` and
-    ``triangle_area.calculate`` while avoiding any inspection of test labels.
+    Generic API verbs are removed and the first three remaining tokens are sorted. This groups obvious aliases such as ``calculate_triangle_area`` and ``triangle_area.calculate`` while avoiding any inspection of test labels.
     """
 
     tokens = [token for token in normalize_text(name).split() if token not in _GENERIC_TOOL_WORDS]
@@ -326,10 +322,7 @@ def _answer_map(rows: Iterable[dict[str, Any]], category: str) -> dict[str, tupl
 def _component_group_ids(rows: Sequence[dict[str, Any]]) -> dict[str, str]:
     """Union records sharing a query or a split-defining label-bearing family.
 
-    Positive records connect on the target function family. Irrelevance records
-    connect on every offered family because ``NO_TOOL`` is their label. Non-target
-    candidates in positive multi-tool menus are deliberately not split keys and
-    may therefore recur across partitions.
+    Positive records connect on the target function family. Irrelevance records connect on every offered family because ``NO_TOOL`` is their label. Non-target candidates in positive multi-tool menus are deliberately not split keys and may therefore recur across partitions.
     """
 
     parents = list(range(len(rows)))
@@ -353,8 +346,7 @@ def _component_group_ids(rows: Sequence[dict[str, Any]]) -> dict[str, str]:
             union(index, seen_queries[query_key])
         else:
             seen_queries[query_key] = index
-        # Positive target families are label-bearing and must never cross splits.
-        # For irrelevance records, use the offered schema family as the group key.
+        # Positive target families are label-bearing and must never cross splits; for irrelevance records, use the offered schema family as the group key.
         target = str(row["target_name"])
         family_names = (
             [target]
@@ -475,9 +467,7 @@ def load_bfcl(data_dir: str | Path, *, verify: bool = True) -> tuple[list[Routin
                 "maximum": max(len(example.candidates) for example in examples),
                 "mean": sum(len(example.candidates) for example in examples) / len(examples),
             },
-            # ``semantic_groups`` is retained for artifact compatibility. These
-            # are constructed split groups, not a claim of complete semantic
-            # equivalence or unseen-tool isolation.
+            # ``semantic_groups`` is retained for artifact compatibility; these are constructed split groups, not a claim of complete semantic equivalence or unseen-tool isolation.
             "semantic_groups": len({example.group_id for example in examples}),
             "split_groups": len({example.group_id for example in examples}),
             "grouping_contract": (
@@ -555,9 +545,7 @@ def assert_split_integrity(groups: Mapping[str, Sequence[RoutingExample]]) -> di
                 "split_family_overlap": len(
                     split_family_keys(left) & split_family_keys(right)
                 ),
-                # This diagnostic is allowed to be nonzero: non-target candidates
-                # in positive menus are not split keys. Reporting the intersection
-                # prevents the split from being mistaken for unseen-tool evaluation.
+                # This diagnostic is allowed to be nonzero because non-target candidates in positive menus are not split keys; reporting the intersection prevents the split from being mistaken for unseen-tool evaluation.
                 "candidate_name_intersection": len(
                     {schema.name for example in left for schema in example.candidates}
                     & {schema.name for example in right for schema in example.candidates}

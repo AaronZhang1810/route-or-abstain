@@ -124,8 +124,7 @@ def _download(url: str, destination: Path, expected_size: int, expected_sha256: 
                 f"SHA-256 mismatch for {destination.name}: {observed_sha256} != "
                 f"{expected_sha256}"
             )
-        # Replacement happens only after the complete payload is authenticated.
-        # A failed forced refresh therefore leaves an existing valid file intact.
+        # Replacement happens only after the complete payload is authenticated; a failed forced refresh therefore leaves an existing valid file intact.
         os.replace(temporary_name, destination)
     except Exception:
         try:

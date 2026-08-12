@@ -71,8 +71,7 @@ PUBLIC_TEXT_SUFFIXES = {
 
 PUBLIC_BINARY_SUFFIXES = {".gif", ".ico", ".jpeg", ".jpg", ".png", ".webp"}
 
-# Binary assets require deliberate visual and metadata review. Add an exact
-# relative path and SHA-256 only after that review; any change fails closed.
+# Binary assets require deliberate visual and metadata review; add an exact relative path and SHA-256 only after that review, and treat any change as a failure.
 APPROVED_BINARY_SHA256: dict[str, str] = {}
 
 FORBIDDEN_DIRECTORY_NAMES = {
@@ -264,9 +263,7 @@ def _content_findings(relative: Path, raw: bytes) -> list[Finding]:
             )
         if suffix == ".webp" and (len(raw) < 12 or raw[8:12] != b"WEBP"):
             findings.append(Finding("invalid-binary-format", portable, "RIFF file is not a WebP image"))
-        # Compressed image bytes are not text-scanned: arbitrary byte sequences
-        # create false credential/path matches. Exact-digest approval is granted
-        # only after visual inspection and an image-metadata review.
+        # Compressed image bytes are not text-scanned because arbitrary byte sequences create false credential/path matches; exact-digest approval is granted only after visual inspection and an image-metadata review.
         return findings
     else:
         if b"\x00" in raw:

@@ -17,15 +17,12 @@ htmlcov/
 .Rhistory
 .Rproj.user/
 
-# BFCL source rows are acquired locally from a pinned upstream revision and
-# remain under the upstream Apache-2.0 license. Do not commit local copies.
+# BFCL source rows are acquired locally from a pinned upstream revision and remain under the upstream Apache-2.0 license; do not commit local copies.
 data/
 *.jsonl.download
 *.download
 
-# Generated experiments may include row-level prompts, policy outputs, or
-# serialized learned weights. Aggregate reviewed reports belong in REPORT.md
-# and docs/; everything below stays local.
+# Generated experiments may include row-level prompts, policy outputs, or serialized learned weights; aggregate reviewed reports belong in REPORT.md and docs/, while everything below stays local.
 artifacts/
 outputs/
 results/

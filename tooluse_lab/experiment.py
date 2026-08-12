@@ -112,8 +112,7 @@ def partition_post_training(
 ) -> tuple[tuple[RoutingExample, ...], tuple[RoutingExample, ...], dict[str, Any]]:
     """Reserve complete training groups for preference refinement.
 
-    This partition happens strictly inside the outer training split. Supervised-MLE
-    and preference records are group-disjoint; validation and test remain untouched.
+    This partition happens strictly inside the outer training split. Supervised-MLE and preference records are group-disjoint; validation and test remain untouched.
     """
 
     preference_groups = {
@@ -234,9 +233,7 @@ def _sha256_file(path: Path) -> str:
 def reproducibility_record(source_root: str | Path = ROOT) -> dict[str, Any]:
     """Bind a benchmark result to the executable source and runtime lock.
 
-    The digest deliberately excludes generated reports and artifacts, which would
-    otherwise make the record self-referential. Paths and bytes are length-framed
-    so different file boundaries cannot produce the same concatenation.
+    The digest deliberately excludes generated reports and artifacts, which would otherwise make the record self-referential. Paths and bytes are length-framed so different file boundaries cannot produce the same concatenation.
     """
 
     root = Path(source_root)
@@ -338,8 +335,7 @@ def run_experiment(
         "mcnemar_sft_to_dpo": exact_mcnemar(rows["sft"], rows["dpo"]),
     }
 
-    # Post-hoc feature-dependence diagnostics use development-test labels only for
-    # reporting, never for fitting or model selection.
+    # Post-hoc feature-dependence diagnostics use development-test labels only for reporting, never for fitting or model selection.
     ablation_rows = {
         "full_schema": rows["dpo"],
         "without_parameter_text": predict_schema(

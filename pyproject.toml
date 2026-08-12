@@ -26,8 +26,7 @@ classifiers = [
 [tool.setuptools.packages.find]
 include = ["tooluse_lab*"]
 
-# The suite uses unittest TestCase classes, while pytest offers contributor
-# ergonomics and strict collection in the quality job.
+# The suite uses unittest TestCase classes, while pytest offers contributor ergonomics and strict collection in the quality job.
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["tests"]

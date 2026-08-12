@@ -98,9 +98,8 @@ def _objective_lesson(result: dict[str, Any]) -> str:
     return (
         f"The preference loss {direction} from {_number(losses[0])} to "
         f"{_number(losses[-1])}, while guarded preference changed development-test exact "
-        f"accuracy by {_pp(effect)} versus supervised MLE. Optimizing the pairwise "
-        "objective did not guarantee "
-        "routing lift."
+        f"accuracy by {_pp(effect)} versus supervised MLE. Optimizing the pairwise objective did not "
+        "guarantee routing lift."
     )
 
 
@@ -119,27 +118,18 @@ def build_markdown(result: dict[str, Any]) -> str:
     lines = [
         "# Experiment report: schema-conditioned tool routing on BFCL V4",
         "",
-        "> **Scope:** This is a BFCL-derived routing study. It predicts a tool name or",
-        "> `NO_TOOL`; it does not generate arguments, execute tools, or report an official",
-        "> BFCL leaderboard score.",
+        "> **Scope:** This is a BFCL-derived routing study. It predicts a tool name or `NO_TOOL`; it does not generate arguments, execute tools, or report an official BFCL leaderboard score.",
         "",
         "![Experiment architecture](assets/architecture.svg)",
         "",
         "## Executive result",
         "",
-        "The experiment compares a lexical-overlap reference with validation-tuned",
-        "abstention/calibration, a from-scratch linear conditional-logit router, and a",
-        "validation-guarded DPO-style",
-        f"update on the same {outer['test']['n']}-request development-test partition.",
-        "The primary endpoint is exact tool-name/`NO_TOOL` accuracy.",
-        "The router's 4,096 weights start from random initialization. No pretrained",
-        "language-model checkpoint is loaded, fine-tuned, or post-trained; the internal",
-        "`sft` key is historical shorthand for the supervised-MLE stage.",
+        f"The experiment compares a lexical-overlap reference with validation-tuned abstention/calibration, a from-scratch linear conditional-logit router, and a validation-guarded DPO-style update on the same {outer['test']['n']}-request development-test partition. The primary endpoint is exact tool-name/`NO_TOOL` accuracy. The router's 4,096 weights start from random initialization. No pretrained language-model checkpoint is loaded, fine-tuned, or post-trained; the internal `sft` key is historical shorthand for the supervised-MLE stage.",
         "",
         f"**{_promotion_interpretation(result)}**",
         "",
         "| Development-test metric | Lexical reference | Supervised MLE | Guarded preference |",
-        "|---|---:|---:|---:|",
+        "| --- | --: | --: | --: |",
     ]
     rows = (
         ("Exact decision accuracy", "exact_decision_accuracy", "pct"),
@@ -162,33 +152,24 @@ def build_markdown(result: dict[str, Any]) -> str:
             "",
             "Descriptive item-level exact-accuracy 95% Wilson intervals: "
             f"lexical {_wilson(metrics['lexical'])}; supervised MLE "
-            f"{_wilson(metrics['sft'])}; guarded preference {_wilson(metrics['dpo'])}.",
-            "They do not adjust for within-group dependence; the paired group bootstrap is",
-            "primary for stage comparisons.",
+            f"{_wilson(metrics['sft'])}; guarded preference {_wilson(metrics['dpo'])}. "
+            "They do not adjust for within-group dependence; the paired group bootstrap is primary for stage comparisons.",
             "",
             f"- {_effect_interpretation(lexical_effect, 'Lexical', 'Supervised MLE')}",
             f"- {_effect_interpretation(dpo_effect, 'Supervised MLE', 'Guarded preference')}",
             f"- {_guard_interpretation(result)}",
             f"- {_objective_lesson(result)}",
             "",
-            "These statements are deliberately benchmark-specific. Statistical uncertainty",
-            "does not convert a public development benchmark into production validation.",
+            "These statements are deliberately benchmark-specific. Statistical uncertainty does not convert a public development benchmark into production validation.",
             "",
             "## Why this is an engineering result",
             "",
-            "The central design question is not whether a large model can memorize a fixed list",
-            "of tool labels. It is whether one compact scorer can evaluate the **query together",
-            "with the schemas supplied at inference time**, including an explicit abstention",
-            "choice. The resulting system has four inspectable stages:",
+            "The central design question is not whether a large model can memorize a fixed list of tool labels. It is whether one compact scorer can evaluate the **query together with the schemas supplied at inference time**, including an explicit abstention choice. The resulting system has four inspectable stages:",
             "",
             "1. verify five files from a pinned Gorilla commit by byte length and SHA-256;",
             "2. preserve BFCL's genuine one-tool and two-to-four-tool menus and append `NO_TOOL`;",
-            "3. fit one shared, randomly initialized 4,096-weight conditional-choice policy,",
-            "   then refine against frozen-policy hard negatives with a validation-only guard;",
-            "4. evaluate on requests isolated from fitting and calibration under the",
-            "   constructed grouping rule, using",
-            "   ranking, calibration, failure,",
-            "   ablation, and paired-uncertainty diagnostics.",
+            "3. fit one shared, randomly initialized 4,096-weight conditional-choice policy, then refine against frozen-policy hard negatives with a validation-only guard;",
+            "4. evaluate on requests isolated from fitting and calibration under the constructed grouping rule, using ranking, calibration, failure, ablation, and paired-uncertainty diagnostics.",
             "",
             "## Data and split contract",
             "",
@@ -208,8 +189,8 @@ def build_markdown(result: dict[str, Any]) -> str:
             "",
             "### Category counts",
             "",
-            "| Split | Simple Python | Multiple | Irrelevance | Total |",
-            "|---|---:|---:|---:|---:|",
+            "| Split            | Simple Python | Multiple | Irrelevance | Total |",
+            "| ---------------- | ------------: | -------: | ----------: | ----: |",
         ]
     )
     for split in ("train", "validation", "test"):
@@ -217,8 +198,8 @@ def build_markdown(result: dict[str, Any]) -> str:
         categories = item["categories"]
         split_label = "Development test" if split == "test" else split.title()
         lines.append(
-            f"| {split_label} | {categories['simple_python']} | {categories['multiple']} | "
-            f"{categories['irrelevance']} | {item['n']} |"
+            f"| {split_label:<16} | {categories['simple_python']:>13} | "
+            f"{categories['multiple']:>8} | {categories['irrelevance']:>11} | {item['n']:>5} |"
         )
 
     lines.extend(
@@ -226,68 +207,52 @@ def build_markdown(result: dict[str, Any]) -> str:
             "",
             "### Candidate-schema recurrence audit",
             "",
-            "The following intersections count candidate tool names shared by each pair of",
-            "partitions. Nonzero values are allowed because a name can occur as a non-target",
-            "candidate in a positive menu and therefore not be a split key in that partition.",
+            "The following intersections count candidate tool names shared by each pair of partitions. Nonzero values are allowed because a name can occur as a non-target candidate in a positive menu and therefore not be a split key in that partition.",
             "",
-            "| Partition pair | Shared candidate tool names | Split-family overlap |",
-            "|---|---:|---:|",
+            "| Partition pair     | Shared candidate tool names | Split-family overlap |",
+            "| ------------------ | --------------------------: | -------------------: |",
         ]
     )
     for pair in data["leakage"]["pairs"]:
+        label = f"{pair['left']} / {pair['right']}"
         lines.append(
-            f"| {pair['left']} / {pair['right']} | "
-            f"{pair['candidate_name_intersection']} | {pair['split_family_overlap']} |"
+            f"| {label:<18} | {pair['candidate_name_intersection']:>27} | "
+            f"{pair['split_family_overlap']:>20} |"
         )
 
     inner = data["post_training_partition"]
     lines.extend(
         [
             "",
-            "The outer training partition is split again by complete constructed groups:",
-            f"{inner['sft_n']} supervised-MLE requests and {inner['preference_n']} "
-            "preference requests.",
-            "This prevents the preference stage from reusing supervised-fit groups while keeping",
-            "validation and development-test partitions unchanged.",
+            f"The outer training partition is split again by complete constructed groups: {inner['sft_n']} supervised-MLE requests and {inner['preference_n']} preference requests. This prevents the preference stage from reusing supervised-fit groups while keeping validation and development-test partitions unchanged.",
             "",
             "## Model-fitting workflow",
             "",
             "### Lexical reference",
             "",
-            "The fixed overlap formula combines normalized query/name overlap and",
-            "query/full-schema overlap. Validation selects its `NO_TOOL` bias and",
-            "temperature.",
+            "The fixed overlap formula combines normalized query/name overlap and query/full-schema overlap. Validation selects its `NO_TOOL` bias and temperature.",
             "",
             "### Supervised conditional MLE",
             "",
-            "The 4,096-dimensional signed-hashing representation includes query/schema",
-            "tokens, bigrams, overlaps, bounded cross-features, and schema-structure scalars.",
-            "One shared weight vector scores every observed schema plus the sentinel; menu-level",
-            "cross-entropy supplies the supervised objective. Weights start from random",
-            "initialization; no pretrained language-model checkpoint is loaded, fine-tuned,",
-            "or post-trained.",
+            "The 4,096-dimensional signed-hashing representation includes query/schema tokens, bigrams, overlaps, bounded cross-features, and schema-structure scalars. One shared weight vector scores every observed schema plus the sentinel; menu-level cross-entropy supplies the supervised objective. Weights start from random initialization; no pretrained language-model checkpoint is loaded, fine-tuned, or post-trained.",
             "",
             "### Guarded DPO-style preference refinement",
             "",
-            f"The preference partition contributes {result['training']['preferences']['n']} pairs.",
-            "For each request, the gold decision is paired against the frozen supervised policy's",
-            "highest-scoring observed rejection. These are constructed hard-negative pairs,",
-            "not human feedback.",
+            f"The preference partition contributes {result['training']['preferences']['n']} pairs. "
+            "For each request, the gold decision is paired against the frozen supervised policy's highest-scoring observed rejection. These are constructed hard-negative pairs, not human feedback.",
             "",
-            "The raw preference update is interpolated with the supervised-MLE weights over a",
-            "declared alpha grid. Selection",
-            "uses validation exact accuracy, then validation NLL, then the smaller alpha:",
+            "The raw preference update is interpolated with the supervised-MLE weights over a declared alpha grid. Selection uses validation exact accuracy, then validation NLL, then the smaller alpha:",
             "",
-            "| Alpha | Validation exact accuracy | Validation NLL |",
-            "|---:|---:|---:|",
+            "|               Alpha | Validation exact accuracy | Validation NLL |",
+            "| ------------------: | ------------------------: | -------------: |",
         ]
     )
     for trial in guard["trials"]:
         selected = " **← selected**" if trial["alpha"] == guard["selected_alpha"] else ""
+        alpha = f"{trial['alpha']:.2f}{selected}"
         lines.append(
-            f"| {trial['alpha']:.2f}{selected} | "
-            f"{_pct(trial['exact_routing_accuracy'])} | "
-            f"{_number(trial['negative_log_likelihood'])} |"
+            f"| {alpha:>19} | {_pct(trial['exact_routing_accuracy']):>25} | "
+            f"{_number(trial['negative_log_likelihood']):>14} |"
         )
 
     lines.extend(
@@ -298,48 +263,41 @@ def build_markdown(result: dict[str, Any]) -> str:
             "These are post-hoc development-test diagnostics; they do not feed model selection.",
             "",
             "| Guarded-preference input at evaluation | Exact accuracy |",
-            "|---|---:|",
-            f"| Full schema | {_pct(result['ablations']['full_schema'])} |",
-            f"| Without parameter text | {_pct(result['ablations']['without_parameter_text'])} |",
-            f"| Function name only | {_pct(result['ablations']['function_name_only'])} |",
+            "| -------------------------------------- | -------------: |",
+            f"| {'Full schema':<38} | {_pct(result['ablations']['full_schema']):>14} |",
+            f"| {'Without parameter text':<38} | {_pct(result['ablations']['without_parameter_text']):>14} |",
+            f"| {'Function name only':<38} | {_pct(result['ablations']['function_name_only']):>14} |",
             "",
-            "Removing schema text improved this post-hoc score, which suggests a concrete",
-            "hypothesis: verbose descriptions or parameters may add lexical noise for this",
-            "representation. Because this diagnostic was inspected on development-test labels and",
-            "does not refit the model, it must not be used to choose or advertise an alternative",
-            "policy without a new development/evaluation cycle.",
+            "Removing schema text improved this post-hoc score, which suggests a concrete hypothesis: verbose descriptions or parameters may add lexical noise for this representation. Because this diagnostic was inspected on development-test labels and does not refit the model, it must not be used to choose or advertise an alternative policy without a new development/evaluation cycle.",
             "",
             "## Aggregate failure audit",
             "",
-            "| Stage | Errors | Unnecessary calls | Missed calls | Wrong tools |",
-            "|---|---:|---:|---:|---:|",
+            "| Stage              | Errors | Unnecessary calls | Missed calls | Wrong tools |",
+            "| ------------------ | -----: | ----------------: | -----------: | ----------: |",
         ]
     )
     for stage in STAGES:
         failure = result["failure_summary"][stage]
         lines.append(
-            f"| {STAGE_LABELS[stage]} | {failure['failures']} | "
-            f"{failure['unnecessary_tool']} | {failure['missed_tool']} | "
-            f"{failure['wrong_tool']} |"
+            f"| {STAGE_LABELS[stage]:<18} | {failure['failures']:>6} | "
+            f"{failure['unnecessary_tool']:>17} | {failure['missed_tool']:>12} | "
+            f"{failure['wrong_tool']:>11} |"
         )
 
     lines.extend(
         [
             "",
-            "The learned stages shifted the error mix rather than uniformly improving it:",
-            f"missed calls fell from {result['failure_summary']['lexical']['missed_tool']} "
+            f"The learned stages shifted the error mix rather than uniformly improving it: missed calls fell from {result['failure_summary']['lexical']['missed_tool']} "
             f"to {result['failure_summary']['dpo']['missed_tool']}, while wrong-tool errors "
             f"rose from {result['failure_summary']['lexical']['wrong_tool']} to "
-            f"{result['failure_summary']['dpo']['wrong_tool']}. A deployment decision would",
-            "need explicit costs for these different failures.",
+            f"{result['failure_summary']['dpo']['wrong_tool']}. A deployment decision would need explicit costs for these different failures.",
             "",
             "## Confidence triage diagnostic",
             "",
-            "Selective accuracy is computed by retaining the most confident decisions at",
-            "each coverage level. It is descriptive and does not define a deployment threshold.",
+            "Selective accuracy is computed by retaining the most confident decisions at each coverage level. It is descriptive and does not define a deployment threshold.",
             "",
             "| Coverage | Lexical reference | Supervised MLE | Guarded preference |",
-            "|---:|---:|---:|---:|",
+            "| -------: | ----------------: | -------------: | -----------------: |",
         ]
     )
     for index in range(len(metrics["lexical"]["risk_coverage"])):
@@ -347,10 +305,10 @@ def build_markdown(result: dict[str, Any]) -> str:
         sft_row = metrics["sft"]["risk_coverage"][index]
         dpo_row = metrics["dpo"]["risk_coverage"][index]
         lines.append(
-            f"| {_pct(lexical_row['coverage'])} | "
-            f"{_pct(lexical_row['selective_accuracy'])} | "
-            f"{_pct(sft_row['selective_accuracy'])} | "
-            f"{_pct(dpo_row['selective_accuracy'])} |"
+            f"| {_pct(lexical_row['coverage']):>8} | "
+            f"{_pct(lexical_row['selective_accuracy']):>17} | "
+            f"{_pct(sft_row['selective_accuracy']):>14} | "
+            f"{_pct(dpo_row['selective_accuracy']):>18} |"
         )
 
     lines.extend(
@@ -358,15 +316,10 @@ def build_markdown(result: dict[str, Any]) -> str:
             "",
             "## Paired uncertainty",
             "",
-            "The bootstrap resamples the documented constructed groups and keeps each request's",
-            "stage predictions paired. It quantifies test-group resampling uncertainty",
-            "conditional on this fitted run and benchmark design.",
-            "The development-test partition is excluded from fitting and calibration in code, but",
-            "results have been inspected during development; this is not preregistered",
-            "confirmatory evidence.",
+            "The bootstrap resamples the documented constructed groups and keeps each request's stage predictions paired. It quantifies test-group resampling uncertainty conditional on this fitted run and benchmark design. The development-test partition is excluded from fitting and calibration in code, but results have been inspected during development; this is not preregistered confirmatory evidence.",
             "",
             "| Comparison | Difference | 95% group-bootstrap interval | Bootstrap fraction \u0394 > 0 | Groups |",
-            "|---|---:|---:|---:|---:|",
+            "| --- | --: | --: | --: | --: |",
             f"| Supervised MLE − lexical | {_pp(lexical_effect['difference'])} | "
             f"{_ci(lexical_effect)} | "
             f"{_pct(lexical_effect['bootstrap_fraction_positive'])} | "
@@ -375,9 +328,7 @@ def build_markdown(result: dict[str, Any]) -> str:
             f"{_ci(dpo_effect)} | "
             f"{_pct(dpo_effect['bootstrap_fraction_positive'])} | {dpo_effect['clusters']} |",
             "",
-            "The bootstrap fraction is the empirical share of resampled group replicates",
-            "with a positive paired difference. It is neither a posterior probability nor",
-            "a frequentist p-value.",
+            "The bootstrap fraction is the empirical share of resampled group replicates with a positive paired difference. It is neither a posterior probability nor a frequentist p-value.",
             "",
             f"Secondary exact McNemar diagnostic for supervised MLE vs. guarded preference: "
             f"supervised-only correct = {mcnemar['a_only']}, preference-only correct = "
@@ -393,10 +344,7 @@ def build_markdown(result: dict[str, Any]) -> str:
             "python public_release.py --check",
             "```",
             "",
-            "The local `artifacts/` directory contains the full experiment manifest, split",
-            "manifest, local-only row-level predictions, preference metadata, and compact",
-            "model state. The prediction file omits raw queries but remains row-level data.",
-            "Raw benchmark rows and all row-level artifacts are excluded from the public repository.",
+            "The local `artifacts/` directory contains the full experiment manifest, split manifest, local-only row-level predictions, preference metadata, and compact model state. The prediction file omits raw queries but remains row-level data. Raw benchmark rows and all row-level artifacts are excluded from the public repository.",
             "",
             "### Result provenance",
             "",
@@ -408,26 +356,15 @@ def build_markdown(result: dict[str, Any]) -> str:
             f"- Runtime-lock SHA-256: `{reproducibility['runtime_lock_sha256']}`.",
             f"- Runtime: Python `{runtime['python']}`; NumPy `{runtime['numpy']}`.",
             "",
-            "The source-tree digest covers the executable source files listed in",
-            "`RESULTS.json`; it",
-            "is not a Git commit ID and excludes generated reports, raw data, and local",
-            "artifacts. `RESULTS.json`, this Markdown report, and the HTML report are generated",
-            "from the same aggregate result object.",
+            "The source-tree digest covers the executable source files listed in `RESULTS.json`; it is not a Git commit ID and excludes generated reports, raw data, and local artifacts. `RESULTS.json`, this Markdown report, and the HTML report are generated from the same aggregate result object.",
             "",
             "## Claim boundary",
             "",
-            "This report supports statements about relative routing performance on the pinned",
-            "BFCL-derived split. It does not support claims about argument generation, API",
-            "execution, official BFCL performance, production safety, or real customer traffic.",
-            "See [MATH.md](MATH.md), [DATA.md](DATA.md), and",
-            "[LIMITATIONS.md](LIMITATIONS.md) for the full audit trail.",
+            "This report supports statements about relative routing performance on the pinned BFCL-derived split. It does not support claims about argument generation, API execution, official BFCL performance, production safety, or real customer traffic. See [MATH.md](MATH.md), [DATA.md](DATA.md), and [LIMITATIONS.md](LIMITATIONS.md) for the full audit trail.",
             "",
             "## Next experiments",
             "",
-            "Without reusing development-test labels for selection, the next development cycle should",
-            "compare regularized schema channels, semantic representations, and cost-sensitive",
-            "abstention on a fresh validation design; then evaluate argument generation and",
-            "execution on an external BFCL-compatible partition.",
+            "Without reusing development-test labels for selection, the next development cycle should compare regularized schema channels, semantic representations, and cost-sensitive abstention on a fresh validation design; then evaluate argument generation and execution on an external BFCL-compatible partition.",
             "",
             f"_Configuration `{result['config']['config_sha256'][:12]}` · dataset "
             f"`{data['dataset_fingerprint_sha256'][:12]}` · "

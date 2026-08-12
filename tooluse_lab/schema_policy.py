@@ -1,10 +1,6 @@
 """Transparent schema-conditioned policies for BFCL tool routing.
 
-These policies score the query together with each function schema supplied at
-inference time. New tool
-names therefore require no classifier-head surgery. A ``NO_TOOL`` sentinel is
-ranked in the same choice set, making relevance detection part of inference
-rather than a separate post-hoc threshold.
+These policies score the query together with each function schema supplied at inference time. New tool names therefore require no classifier-head surgery. A ``NO_TOOL`` sentinel is ranked in the same choice set, making relevance detection part of inference rather than a separate post-hoc threshold.
 """
 
 from __future__ import annotations
@@ -95,9 +91,7 @@ class SchemaPairVectorizer:
             (f"sb:{left}|{right}", 0.4)
             for left, right in zip(document_tokens, document_tokens[1:])
         )
-        # Crossed lexical features learn associations such as query "forecast"
-        # with schema "weather" while remaining schema-conditioned. Caps bound
-        # runtime for unusually verbose BFCL schemas.
+        # Crossed lexical features learn associations such as query "forecast" with schema "weather" while remaining schema-conditioned; caps bound runtime for unusually verbose BFCL schemas.
         for q_token in sorted(query_set)[:40]:
             for s_token in sorted(document_set)[:60]:
                 features.append((f"cross:{q_token}|{s_token}", 0.18))
@@ -265,9 +259,7 @@ def train_sft(model: SchemaPolicy, encoded: Sequence[EncodedExample], *, epochs:
               l2: float = 2e-4, seed: int = 0) -> TrainingHistory:
     """Fit the random-init policy by conditional maximum likelihood.
 
-    ``sft`` is retained as a compact artifact/API stage key because this is the
-    supervised cross-entropy objective used in SFT workflows. No pretrained
-    checkpoint is fine-tuned in this statistical reference implementation.
+    ``sft`` is retained as a compact artifact/API stage key because this is the supervised cross-entropy objective used in SFT workflows. No pretrained checkpoint is fine-tuned in this statistical reference implementation.
     """
 
     if not encoded:

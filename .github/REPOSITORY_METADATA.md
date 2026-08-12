@@ -5,20 +5,13 @@
 - **Visibility:** Public
 - **Topics:** `tool-use`, `function-calling`, `tool-routing`, `conditional-logit`, `supervised-learning`, `preference-learning`, `bfcl`, `statistics`, `offline-evaluation`, `numpy`, `python`
 
-Enable GitHub Pages with **GitHub Actions** as the source. The Pages workflow
-publishes only the reviewed `docs/` directory. Raw benchmark rows, row-level
-predictions, and serialized policies are excluded from both Git and the Pages
-deployment artifact.
+Enable GitHub Pages with **GitHub Actions** as the source. The Pages workflow publishes only the reviewed `docs/` directory. Raw benchmark rows, row-level predictions, and serialized policies are excluded from both Git and the Pages deployment artifact.
 
 Recommended repository settings:
 
-- require the `Public-release boundary`, `Dependency audit · OSV`, `unittest`, and `Ruff and pytest`
-  checks before merging to `main`;
+- require the `Public-release boundary`, `Dependency audit · OSV`, `unittest`, and `Ruff and pytest` checks before merging to `main`;
 - enable private vulnerability reporting and Dependabot security updates;
 - enable secret scanning and push protection where available; and
-- do not attach local data, row-level predictions, or serialized policies to a
-  GitHub release.
+- do not attach local data, row-level predictions, or serialized policies to a GitHub release.
 
-The original project code and documentation are MIT-licensed by Jihuan Aaron
-Zhang. BFCL/Gorilla data remain a separately acquired Apache-2.0 work and are not
-included in this repository.
+The original project code and documentation are MIT-licensed by Jihuan Aaron Zhang. BFCL/Gorilla data remain a separately acquired Apache-2.0 work and are not included in this repository.
