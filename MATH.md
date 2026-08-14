@@ -51,46 +51,64 @@ required    = ["city"]
 
 `tooluse_lab/schema_policy.py:tokenize()` produces query tokens `weather`, `forecast`, `for`, and `boston`. `schema_text()` serializes the name, description, property name, property type, and required field; tokenization then produces a schema sequence such as `get`, `weather`, `get`, `the`, `weather`, `forecast`, `for`, `a`, `city`, `city`, `string`, `city`.
 
-`SchemaPairVectorizer.transform_pair()` emits named feature events before hashing. Representative events are:
+`SchemaPairVectorizer.transform_pair()` emits a multiset of named feature events before hashing. Let $Q_{\mathrm{seq}}$, $N_{\mathrm{seq}}$, and $D_{\mathrm{seq}}$ be the token sequences for the query, tool name, and serialized full schema, and let $Q$, $N$, and $D$ be their corresponding sets of distinct tokens. Under the default options, `schema_text()` serializes the function name, description, each property in sorted-name order, each property's type and description, and the names listed under `required`.
 
-| Feature event | Raw value | Meaning |
-| --- | ---: | --- |
-| `bias` | 1.0 | shared intercept feature |
-| `tool:q:weather` | 1.0 | the candidate is a real tool and `weather` occurs in the query |
-| `tool:q:boston` | 1.0 | the candidate is a real tool and `boston` occurs in the query |
-| `s:get` | 1.0 | `get` occurs in the serialized schema |
-| `s:weather` | 1.0 per occurrence | `weather` occurs in the serialized schema |
-| `overlap:weather` | 1.5 | `weather` occurs in both query and schema |
-| `overlap:forecast` | 1.5 | `forecast` occurs in both query and schema |
-| `name_overlap:weather` | 2.0 | `weather` occurs in the query and tool name |
-| `qb:weather\|forecast` | 0.6 | adjacent query-token bigram |
-| `sb:weather\|forecast` | 0.4 | adjacent schema-token bigram |
-| `cross:boston\|city` | 0.18 | bounded query-token × schema-token interaction |
-| `scalar:overlap_count` | 3/8 | three distinct overlaps, capped and scaled by eight |
-| `scalar:jaccard` | 3/9 | distinct-token intersection divided by union |
-| `scalar:name_overlap` | 1/2 | one overlapping name token out of two |
-| `scalar:no_tool` | 0.0 | this candidate is a real schema, not the sentinel |
-| `scalar:has_required` | 1.0 | the schema declares required arguments |
+For every emitted occurrence of event $e$, the vectorizer assigns the following nonnegative raw amplitude $a_e$:
 
-The values are feature amplitudes. A value of 1.0 is usually an active indicator, although repeated tokens emit the same event repeatedly and therefore add like counts. Values such as 1.5, 0.6, and 0.18 are fixed channel weights chosen by the representation, not learned parameters and not probabilities.
+| Event family | Exact emission rule | Raw amplitude $a_e$ | Consequence in the concrete example |
+| --- | --- | ---: | --- |
+| `bias` | Emit once for every query–candidate pair. | $1.0$ | One shared intercept-like event. |
+| `tool:q:<t>` | For a real tool, emit once for every occurrence of token $t$ in $Q_{\mathrm{seq}}$. | $1.0$ per occurrence | `tool:q:weather`, `tool:q:forecast`, `tool:q:for`, and `tool:q:boston` each occur once. |
+| `none:q:<t>` | For the `NO_TOOL` sentinel, replace the `tool:q:` prefix and emit once for every occurrence of $t$ in $Q_{\mathrm{seq}}$. | $1.0$ per occurrence | Not emitted for `get_weather`; it is used when scoring the sentinel. |
+| `s:<t>` | Emit once for every occurrence of token $t$ in $D_{\mathrm{seq}}$. | $1.0$ per occurrence | `s:weather` occurs twice and therefore contributes twice with the same coordinate and sign. |
+| `overlap:<t>` | Emit once for every distinct $t\in Q\cap D$. | $1.5$ | The distinct overlaps are `weather`, `forecast`, and `for`, so each receives one event. |
+| `name_overlap:<t>` | Emit once for every distinct $t\in Q\cap N$. | $2.0$ | Only `weather` overlaps the tool name, so `name_overlap:weather` is emitted once. |
+| `qb:<t_1>\|<t_2>` | Emit for every adjacent pair in $Q_{\mathrm{seq}}$; repeated identical bigrams are repeated events. | $0.6$ per occurrence | Includes `qb:weather\|forecast`, `qb:forecast\|for`, and `qb:for\|boston`. |
+| `sb:<t_1>\|<t_2>` | Emit for every adjacent pair in $D_{\mathrm{seq}}$; repeated identical bigrams are repeated events. | $0.4$ per occurrence | Includes schema-sequence bigrams such as `sb:weather\|forecast`. |
+| `cross:<q>\|<d>` | Form the Cartesian product of the lexicographically first 40 tokens in sorted $Q$ and the first 60 tokens in sorted $D$; emit once for every resulting distinct-token pair. | $0.18$ | Includes `cross:boston\|city` and `cross:weather\|forecast`; the caps bound long-schema runtime. |
+| `scalar:overlap_count` | Emit once with the number of distinct query–schema overlaps capped at eight. | $\min(\lvert Q\cap D\rvert,8)/8$ | $3/8=0.375$. |
+| `scalar:jaccard` | Emit once with distinct-token Jaccard similarity; the denominator is floored at one. | $\lvert Q\cap D\rvert/\max(\lvert Q\cup D\rvert,1)$ | $3/9\approx0.333$. |
+| `scalar:name_overlap` | Emit once with the fraction of distinct name tokens found in the query. | $\lvert Q\cap N\rvert/\max(\lvert N\rvert,1)$ | $1/2=0.5$. |
+| `scalar:no_tool` | Emit once as an indicator that the candidate name is exactly `__NO_TOOL__`. | $\mathbf 1[s=\texttt{NO\_TOOL}]$ | $0.0$ for `get_weather`; $1.0$ for the sentinel. |
+| `scalar:has_required` | Emit once as an indicator that the schema's parameter dictionary contains the key `required`. | $\mathbf 1[\texttt{"required"}\in s.\text{parameters}]$ | $1.0$ because the example schema contains that key. This tests key presence, not whether the list is nonempty. |
 
-Each event name $e$ is deterministically mapped to a coordinate and sign:
+The constants $1.0$, $1.5$, $2.0$, $0.6$, $0.4$, and $0.18$ are fixed feature-engineering choices, not learned parameters, probabilities, or empirically established optimal values. They encode a heuristic ordering in which direct name overlap is strongest, general overlap is next, ordinary unigrams have unit amplitude, bigrams are smaller, and the potentially numerous query×schema crosses are smallest. The scalar amplitudes are calculated from the current pair and bounded in $[0,1]$; a zero-valued scalar is still constructed in code but makes no numerical update. Because the final vector is normalized, multiplying every amplitude by one common constant would not change $\phi$; only their relative magnitudes and event multiplicities matter. Raw amplitude is not the learned importance or direction of an event: the fitted coordinate weight $\theta_{k(e)}$, hashing sign, collisions, and normalization jointly determine its eventual score contribution.
+
+Repeated event occurrences are retained. For example, two occurrences of `s:weather` produce two copies of the same event, each with $a_e=1$, and therefore add like a count. In contrast, `overlap:<t>` and `name_overlap:<t>` are constructed from sets and are emitted at most once per distinct token.
+
+Each event name $e$ is encoded as UTF-8 and hashed to an unsigned 64-bit integer
 
 \[
-k(e)=\operatorname{BLAKE2b}(e)\bmod 4096,
-\qquad
-\eta(e)\in\{-1,+1\}.
+h(e)=\operatorname{int}_{\mathrm{little}}\!\left(\operatorname{BLAKE2b}_{8\text{ bytes}}(e)\right).
 \]
 
-Starting from $v=0\in\mathbb R^{4096}$, the vectorizer adds each signed amplitude:
+The low-order remainder selects the coordinate, while the highest bit selects a deterministic sign:
 
 \[
-v_{k(e)}\leftarrow v_{k(e)}+\eta(e)\,a_e,
+k(e)=h(e)\bmod 4096,
 \qquad
+\eta(e)=
+\begin{cases}
++1,&h(e)<2^{63},\\
+-1,&h(e)\ge 2^{63}.
+\end{cases}
+\]
+
+The sign is a property of the hash, not a judgment that the event is favorable or unfavorable, and it is never trained. Using the event multiset $\mathcal E(q,s)$, the complete pre-normalization value of coordinate $r$ is
+
+\[
+v_r=\sum_{e\in\mathcal E(q,s):\,k(e)=r}\eta(e)a_e.
+\]
+
+Consequently, repeated identical events always share a coordinate and sign and reinforce one another, while different events that collide at the same coordinate can add or cancel. For example, if `name_overlap:weather` has sign $+1$ and raw amplitude $2.0$, while a colliding `qb:weather|forecast` has sign $-1$ and amplitude $0.6$, their combined coordinate value is $2.0-0.6=1.4$. The learned model has only one weight for that combined coordinate and cannot recover the two original event identities after hashing.
+
+Finally, when $\lVert v\rVert_2>0$, the vectorizer returns
+
+\[
 \phi(q,s)=\frac{v}{\lVert v\rVert_2}.
 \]
 
-Thus $phi(q,s)$ is a 4,096-dimensional numerical vector, but only coordinates reached by the emitted events are nonzero. The implementation does not maintain a vocabulary and does not use word embeddings. If two event names hash to the same coordinate, their signed values add or cancel. New tokens can still be hashed into the fixed vector, but without learned evidence attached to their resulting feature interactions they may generalize poorly.
+Thus $\phi(q,s)$ is a 4,096-dimensional numerical vector, but only coordinates reached by emitted events are normally nonzero. The implementation does not maintain a vocabulary and does not use word embeddings. New tokens can still be hashed into the fixed vector, but without learned evidence attached to their resulting feature interactions they may generalize poorly; collisions are another explicit source of information loss.
 
 When the candidate is the artificial `NO_TOOL` sentinel, query events use the prefix `none:q:` instead of `tool:q:`, and `scalar:no_tool` equals 1. The sentinel is therefore a scored alternative in the menu, not a real callable function.
 
