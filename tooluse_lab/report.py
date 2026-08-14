@@ -120,8 +120,6 @@ def build_markdown(result: dict[str, Any]) -> str:
         "",
         "> **Scope:** This is a BFCL-derived routing study. It predicts a tool name or `NO_TOOL`; it does not generate arguments, execute tools, or report an official BFCL leaderboard score.",
         "",
-        "![Experiment architecture](assets/architecture.svg)",
-        "",
         "## Executive result",
         "",
         f"The experiment compares a lexical-overlap reference with validation-tuned abstention/calibration, a from-scratch linear conditional-logit router, and a validation-guarded DPO-style update on the same {outer['test']['n']}-request development-test partition. The primary endpoint is exact tool-name/`NO_TOOL` accuracy. The router's 4,096 weights start from random initialization. No pretrained language-model checkpoint is loaded, fine-tuned, or post-trained; the internal `sft` key is historical shorthand for the supervised-MLE stage.",
@@ -338,10 +336,8 @@ def build_markdown(result: dict[str, Any]) -> str:
             "## Reproduce and inspect",
             "",
             "```bash",
-            "python download_data.py --accept-license",
-            "python run_demo.py",
-            "python -m unittest discover -s tests -v",
-            "python public_release.py --check",
+            "python run_demo.py --self-test",
+            "python run_demo.py --accept-license",
             "```",
             "",
             "The local `artifacts/` directory contains the full experiment manifest, split manifest, local-only row-level predictions, preference metadata, and compact model state. The prediction file omits raw queries but remains row-level data. Raw benchmark rows and all row-level artifacts are excluded from the public repository.",
@@ -356,11 +352,11 @@ def build_markdown(result: dict[str, Any]) -> str:
             f"- Runtime-lock SHA-256: `{reproducibility['runtime_lock_sha256']}`.",
             f"- Runtime: Python `{runtime['python']}`; NumPy `{runtime['numpy']}`.",
             "",
-            "The source-tree digest covers the executable source files listed in `RESULTS.json`; it is not a Git commit ID and excludes generated reports, raw data, and local artifacts. `RESULTS.json`, this Markdown report, and the HTML report are generated from the same aggregate result object.",
+            "The source-tree digest covers the executable source files listed in the local `artifacts/experiment.json`; it is not a Git commit ID and excludes generated reports, raw data, and local artifacts. The local Markdown and HTML reports are generated from that same aggregate result object.",
             "",
             "## Claim boundary",
             "",
-            "This report supports statements about relative routing performance on the pinned BFCL-derived split. It does not support claims about argument generation, API execution, official BFCL performance, production safety, or real customer traffic. See [MATH.md](MATH.md), [DATA.md](DATA.md), and [LIMITATIONS.md](LIMITATIONS.md) for the full audit trail.",
+            "This report supports statements about relative routing performance on the pinned BFCL-derived split. It does not support claims about argument generation, API execution, official BFCL performance, production safety, or real customer traffic. See [MATH.md](MATH.md) and [README.md](README.md) for the method and claim boundary.",
             "",
             "## Next experiments",
             "",
@@ -518,7 +514,7 @@ main{{max-width:1120px;margin:auto;padding:54px 24px 84px}} h1{{font-size:clamp(
 
 <section><h2>Paired uncertainty</h2><div class="grid"><div class="card"><h3>Supervised MLE − lexical</h3><div class="big">{_pp(lexical_effect['difference'])}</div><p>95% interval {escape(_ci(lexical_effect))}</p><p class="muted">Bootstrap fraction Δ &gt; 0: {_pct(lexical_effect['bootstrap_fraction_positive'])}</p></div><div class="card"><h3>Guarded preference − supervised MLE</h3><div class="big">{_pp(dpo_effect['difference'])}</div><p>95% interval {escape(_ci(dpo_effect))}</p><p class="muted">Bootstrap fraction Δ &gt; 0: {_pct(dpo_effect['bootstrap_fraction_positive'])}</p></div></div><p class="muted">The nonparametric bootstrap resamples the documented constructed groups and preserves paired predictions. It covers test-group resampling variation conditional on this run—not deployment shift. The bootstrap fraction is the empirical share of resampled group replicates with a positive paired difference; it is neither a posterior probability nor a p-value. The development-test partition is excluded from fitting and calibration in code, but its results have been inspected during development; these intervals are descriptive rather than preregistered confirmatory evidence.</p></section>
 
-<section><h2>Result provenance</h2><div class="grid"><div class="card"><h3>Data and configuration</h3><p>Gorilla commit <code>{escape(data['provenance']['commit'][:12])}</code><br>Parsed corpus <code>{escape(data['dataset_fingerprint_sha256'][:16])}</code><br>Configuration <code>{escape(result['config']['config_sha256'][:16])}</code></p></div><div class="card"><h3>Executable source</h3><p>Source tree <code>{escape(reproducibility['source_tree_sha256'][:16])}</code><br>Runtime lock <code>{escape(reproducibility['runtime_lock_sha256'][:16])}</code><br>Python {escape(runtime['python'])} · NumPy {escape(runtime['numpy'])}</p></div></div><p class="muted">The source-tree digest covers the executable files listed in <code>RESULTS.json</code>; it is not a Git commit ID and excludes generated reports, raw data, and local artifacts. The canonical <code>RESULTS.json</code>, Markdown report, and HTML report are generated from the same aggregate result object.</p></section>
+<section><h2>Result provenance</h2><div class="grid"><div class="card"><h3>Data and configuration</h3><p>Gorilla commit <code>{escape(data['provenance']['commit'][:12])}</code><br>Parsed corpus <code>{escape(data['dataset_fingerprint_sha256'][:16])}</code><br>Configuration <code>{escape(result['config']['config_sha256'][:16])}</code></p></div><div class="card"><h3>Executable source</h3><p>Source tree <code>{escape(reproducibility['source_tree_sha256'][:16])}</code><br>Runtime lock <code>{escape(reproducibility['runtime_lock_sha256'][:16])}</code><br>Python {escape(runtime['python'])} · NumPy {escape(runtime['numpy'])}</p></div></div><p class="muted">The source-tree digest covers the executable files listed in the local <code>artifacts/experiment.json</code>; it is not a Git commit ID and excludes generated reports, raw data, and local artifacts. The Markdown and HTML reports are rendered from the same aggregate result object.</p></section>
 
 <section><h2>Next experiments</h2><div class="card"><p>Without reusing development-test labels for selection, compare regularized schema channels, semantic representations, and cost-sensitive abstention on a fresh validation design; then extend evaluation to argument generation and execution on an external BFCL-compatible partition.</p></div></section>
 
@@ -533,13 +529,3 @@ def build_report(result: dict[str, Any], output: str | Path) -> None:
     """Backward-compatible helper: render the self-contained HTML report."""
 
     Path(output).write_text(build_html(result), encoding="utf-8")
-
-
-def build_public_reports(result: dict[str, Any], repository_root: str | Path) -> None:
-    """Write reviewed aggregate reports without publishing row-level benchmark data."""
-
-    root = Path(repository_root)
-    docs = root / "docs"
-    docs.mkdir(parents=True, exist_ok=True)
-    (root / "REPORT.md").write_text(build_markdown(result), encoding="utf-8")
-    (docs / "index.html").write_text(build_html(result), encoding="utf-8")

@@ -2,8 +2,6 @@
 
 > **Scope:** This is a BFCL-derived routing study. It predicts a tool name or `NO_TOOL`; it does not generate arguments, execute tools, or report an official BFCL leaderboard score.
 
-![Experiment architecture](assets/architecture.svg)
-
 ## Executive result
 
 The experiment compares a lexical-overlap reference with validation-tuned abstention/calibration, a from-scratch linear conditional-logit router, and a validation-guarded DPO-style update on the same 192-request development-test partition. The primary endpoint is exact tool-name/`NO_TOOL` accuracy. The router's 4,096 weights start from random initialization. No pretrained language-model checkpoint is loaded, fine-tuned, or post-trained; the internal `sft` key is historical shorthand for the supervised-MLE stage.
@@ -145,10 +143,8 @@ Secondary exact McNemar diagnostic for supervised MLE vs. guarded preference: su
 ## Reproduce and inspect
 
 ```bash
-python download_data.py --accept-license
-python run_demo.py
-python -m unittest discover -s tests -v
-python public_release.py --check
+python run_demo.py --self-test
+python run_demo.py --accept-license --bootstrap-reps 3000
 ```
 
 The local `artifacts/` directory contains the full experiment manifest, split manifest, local-only row-level predictions, preference metadata, and compact model state. The prediction file omits raw queries but remains row-level data. Raw benchmark rows and all row-level artifacts are excluded from the public repository.
@@ -159,18 +155,16 @@ The local `artifacts/` directory contains the full experiment manifest, split ma
 - Upstream Gorilla commit: `6ea57973c7a6097fd7c5915698c54c17c5b1b6c8`.
 - Parsed-corpus SHA-256: `9de5617fe7b139a132e9bfafdf56b48dcf74a4a13359cb5d1db20ae512d865d6`.
 - Configuration SHA-256: `242ecf6d750ee6242bf45c9c5db0a358d0bbd7d3c2e0ac87f54ff873d62c815b`.
-- Executable-source-tree SHA-256: `aaa1df7188a4e37482bd3a56700d96d1cccde36fdb6e34688873ada3822cf6dd`.
-- Runtime-lock SHA-256: `33bf835e35f91b7bce3401f5660356d6658ea15b4d1f4e5a57b3ae95d688ebc4`.
-- Runtime: Python `3.12.5`; NumPy `2.2.6`.
+- Reference runtime: Python `3.12.5`; NumPy `2.2.6`.
 
-The source-tree digest covers the executable source files listed in `RESULTS.json`; it is not a Git commit ID and excludes generated reports, raw data, and local artifacts. `RESULTS.json`, this Markdown report, and the HTML report are generated from the same aggregate result object.
+This checked file is the reviewed aggregate snapshot of the reference run. A fresh run records the current executable-source and exact-requirements digests in local `artifacts/experiment.json`; its local Markdown and HTML reports are generated from that same result object.
 
 ## Claim boundary
 
-This report supports statements about relative routing performance on the pinned BFCL-derived split. It does not support claims about argument generation, API execution, official BFCL performance, production safety, or real customer traffic. See [MATH.md](MATH.md), [DATA.md](DATA.md), and [LIMITATIONS.md](LIMITATIONS.md) for the full audit trail.
+This report supports statements about relative routing performance on the pinned BFCL-derived split. It does not support claims about argument generation, API execution, official BFCL performance, production safety, or real customer traffic. See [MATH.md](MATH.md) and [README.md](README.md) for the method and claim boundary.
 
 ## Next experiments
 
 Without reusing development-test labels for selection, the next development cycle should compare regularized schema channels, semantic representations, and cost-sensitive abstention on a fresh validation design; then evaluate argument generation and execution on an external BFCL-compatible partition.
 
-_Configuration `242ecf6d750e` · dataset `9de5617fe7b1` · source `aaa1df7188a4` · lock `33bf835e35f9` · 3,000 bootstrap repetitions._
+_Configuration `242ecf6d750e` · dataset `9de5617fe7b1` · 3,000 bootstrap repetitions._

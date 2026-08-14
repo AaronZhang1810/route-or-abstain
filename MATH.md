@@ -36,6 +36,64 @@ f_\theta(q,s)=\theta^\top\phi(q,s).
 
 Because signed feature hashing can map multiple tokens to one coordinate, the representation is memory-bounded but lossy. Collision risk and exact dimensionality are experiment configuration, not hidden tuning details.
 
+### Concrete query–schema example
+
+Suppose the query and one offered schema are:
+
+```text
+q = "weather forecast for Boston"
+
+name        = "get_weather"
+description = "Get the weather forecast for a city."
+properties  = {"city": {"type": "string"}}
+required    = ["city"]
+```
+
+`tooluse_lab/schema_policy.py:tokenize()` produces query tokens `weather`, `forecast`, `for`, and `boston`. `schema_text()` serializes the name, description, property name, property type, and required field; tokenization then produces a schema sequence such as `get`, `weather`, `get`, `the`, `weather`, `forecast`, `for`, `a`, `city`, `city`, `string`, `city`.
+
+`SchemaPairVectorizer.transform_pair()` emits named feature events before hashing. Representative events are:
+
+| Feature event | Raw value | Meaning |
+| --- | ---: | --- |
+| `bias` | 1.0 | shared intercept feature |
+| `tool:q:weather` | 1.0 | the candidate is a real tool and `weather` occurs in the query |
+| `tool:q:boston` | 1.0 | the candidate is a real tool and `boston` occurs in the query |
+| `s:get` | 1.0 | `get` occurs in the serialized schema |
+| `s:weather` | 1.0 per occurrence | `weather` occurs in the serialized schema |
+| `overlap:weather` | 1.5 | `weather` occurs in both query and schema |
+| `overlap:forecast` | 1.5 | `forecast` occurs in both query and schema |
+| `name_overlap:weather` | 2.0 | `weather` occurs in the query and tool name |
+| `qb:weather\|forecast` | 0.6 | adjacent query-token bigram |
+| `sb:weather\|forecast` | 0.4 | adjacent schema-token bigram |
+| `cross:boston\|city` | 0.18 | bounded query-token × schema-token interaction |
+| `scalar:overlap_count` | 3/8 | three distinct overlaps, capped and scaled by eight |
+| `scalar:jaccard` | 3/9 | distinct-token intersection divided by union |
+| `scalar:name_overlap` | 1/2 | one overlapping name token out of two |
+| `scalar:no_tool` | 0.0 | this candidate is a real schema, not the sentinel |
+| `scalar:has_required` | 1.0 | the schema declares required arguments |
+
+The values are feature amplitudes. A value of 1.0 is usually an active indicator, although repeated tokens emit the same event repeatedly and therefore add like counts. Values such as 1.5, 0.6, and 0.18 are fixed channel weights chosen by the representation, not learned parameters and not probabilities.
+
+Each event name $e$ is deterministically mapped to a coordinate and sign:
+
+\[
+k(e)=\operatorname{BLAKE2b}(e)\bmod 4096,
+\qquad
+\eta(e)\in\{-1,+1\}.
+\]
+
+Starting from $v=0\in\mathbb R^{4096}$, the vectorizer adds each signed amplitude:
+
+\[
+v_{k(e)}\leftarrow v_{k(e)}+\eta(e)\,a_e,
+\qquad
+\phi(q,s)=\frac{v}{\lVert v\rVert_2}.
+\]
+
+Thus $phi(q,s)$ is a 4,096-dimensional numerical vector, but only coordinates reached by the emitted events are nonzero. The implementation does not maintain a vocabulary and does not use word embeddings. If two event names hash to the same coordinate, their signed values add or cancel. New tokens can still be hashed into the fixed vector, but without learned evidence attached to their resulting feature interactions they may generalize poorly.
+
+When the candidate is the artificial `NO_TOOL` sentinel, query events use the prefix `none:q:` instead of `tool:q:`, and `scalar:no_tool` equals 1. The sentinel is therefore a scored alternative in the menu, not a real callable function.
+
 ## 3. Lexical baseline
 
 Let $Q$, $N_j$, and $D_j$ be the unique tokens in the query, candidate name, and full serialized schema. For a real tool, the unfitted overlap score is
@@ -220,4 +278,4 @@ A favorable paired interval would support only a statement of this form:
 
 > On the pinned BFCL-derived routing study, isolated from fitting and calibration under the documented constructed-group rule, the refined compact policy improved exact tool/`NO_TOOL` decisions relative to the named reference.
 
-It would not establish an official BFCL score, argument-generation accuracy, successful tool execution, general language-model improvement, production safety, or value under a real application's error costs. See [LIMITATIONS.md](LIMITATIONS.md) for the complete claim boundary.
+It would not establish an official BFCL score, argument-generation accuracy, successful tool execution, general language-model improvement, production safety, or value under a real application's error costs. See [README.md](README.md) for the concise claim boundary.

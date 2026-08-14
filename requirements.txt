@@ -1,2 +1,2 @@
-# Convenience entry point for the reproducible core environment.
--r requirements-lock.txt
+# Exact runtime used by the reference experiment.
+numpy==2.2.6

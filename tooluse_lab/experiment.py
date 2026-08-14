@@ -30,7 +30,7 @@ from .routing_evaluation import (
     summarize,
     write_predictions_csv,
 )
-from .report import build_public_reports, build_report
+from .report import build_markdown, build_report
 from .schema_policy import (
     LexicalPolicy,
     SchemaPairVectorizer,
@@ -51,8 +51,7 @@ STAGES = ("lexical", "sft", "dpo")
 RESULT_SCHEMA_VERSION = 1
 REPRODUCIBILITY_FILES = (
     "download_data.py",
-    "pyproject.toml",
-    "requirements-lock.txt",
+    "requirements.txt",
     "run_demo.py",
     "tooluse_lab/__init__.py",
     "tooluse_lab/bfcl.py",
@@ -250,7 +249,7 @@ def reproducibility_record(source_root: str | Path = ROOT) -> dict[str, Any]:
         digest.update(raw)
     return {
         "source_tree_sha256": digest.hexdigest(),
-        "runtime_lock_sha256": _sha256_file(root / "requirements-lock.txt"),
+        "runtime_lock_sha256": _sha256_file(root / "requirements.txt"),
         "source_files": list(REPRODUCIBILITY_FILES),
     }
 
@@ -261,7 +260,6 @@ def run_experiment(
     bootstrap_reps: int = 2000,
     *,
     data_dir: str | Path = DEFAULT_DATA_DIR,
-    report_root: str | Path = ROOT,
 ) -> dict[str, Any]:
     """Train/evaluate the CPU routing policy and persist auditable local artifacts."""
 
@@ -513,14 +511,8 @@ def run_experiment(
     (output / "experiment.json").write_text(
         json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
-    public_root = Path(report_root)
-    public_root.mkdir(parents=True, exist_ok=True)
-    (public_root / "RESULTS.json").write_text(
-        json.dumps(result, indent=2, ensure_ascii=False, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
     build_report(result, output / "report.html")
-    build_public_reports(result, report_root)
+    (output / "REPORT.md").write_text(build_markdown(result), encoding="utf-8")
     return result
 
 
